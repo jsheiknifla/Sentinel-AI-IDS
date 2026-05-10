@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-IDS | Sentintel Shield</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside>
+            <div class="logo">
+                <i class="fas fa-shield-virus"></i>
+                AI-IDS
+            </div>
+            <nav>
+                <ul>
+                    <li class="active"><i class="fas fa-chart-line"></i> Dashboard</li>
+                    <li><i class="fas fa-list-alt"></i> Traffic Logs</li>
+                    <li><i class="fas fa-cog"></i> Configuration</li>
+                    <li><i class="fas fa-info-circle"></i> About Project</li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main>
+            <header>
+                <div>
+                    <h1>Network Security Monitor</h1>
+                    <p style="color: var(--text-dim)">AI-Powered Real-time Intrusion Detection System</p>
+                </div>
+                <div class="scanning-indicator">
+                    <div class="dot"></div>
+                    <span>Active Scanning</span>
+                </div>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Traffic</div>
+                    <div class="stat-value" id="total-traffic">0</div>
+                    <div style="color: var(--success); font-size: 0.8rem">↑ 12% from last hour</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Threats Detected</div>
+                    <div class="stat-value" id="threats-count" style="color: var(--danger)">0</div>
+                    <div style="color: var(--text-dim); font-size: 0.8rem" id="threat-percentage">0% Risk Level</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">System Health</div>
+                    <div class="stat-value">99.2%</div>
+                    <div style="color: var(--primary); font-size: 0.8rem">Model Version: v1.0.4</div>
+                </div>
+            </div>
+
+            <div class="monitor-section">
+                <div class="chart-card">
+                    <h3>Traffic Analysis (Real-time)</h3>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="trafficChart"></canvas>
+                    </div>
+                </div>
+                <div class="log-card">
+                    <h3>Intrusion Alerts</h3>
+                    <div class="log-list" id="log-list">
+                        <!-- Logs will appear here -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let trafficCount = 0;
+        let threatCount = 0;
+        const logList = document.getElementById('log-list');
+        const trafficChartCtx = document.getElementById('trafficChart').getContext('2d');
+
+        // Initialize Chart
+        const trafficChart = new Chart(trafficChartCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Anomaly Score',
+                    data: [],
+                    borderColor: '#00f2fe',
+                    backgroundColor: 'rgba(0, 242, 254, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#334155' } },
+                    x: { grid: { color: '#334155' } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        async function analyzeTraffic() {
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({}) // Simulated packet
+                });
+                const result = await response.json();
+
+                trafficCount++;
+                document.getElementById('total-traffic').innerText = trafficCount;
+
+                if (result.alert) {
+                    threatCount++;
+                    document.getElementById('threats-count').innerText = threatCount;
+                    addLog(result);
+                }
+
+                document.getElementById('threat-percentage').innerText = ((threatCount/trafficCount)*100).toFixed(1) + "% Risk Level";
+
+                // Update Chart
+                trafficChart.data.labels.push(result.timestamp);
+                trafficChart.data.datasets[0].data.push(result.confidence);
+                
+                if (trafficChart.data.labels.length > 15) {
+                    trafficChart.data.labels.shift();
+                    trafficChart.data.datasets[0].data.shift();
+                }
+                trafficChart.update('none');
+
+            } catch (error) {
+                console.error("Analysis failed", error);
+            }
+        }
+
+        function addLog(data) {
+            const item = document.createElement('div');
+            item.className = `log-item ${data.alert ? 'alert' : ''}`;
+            item.innerHTML = `
+                <span>[${data.timestamp}] ALERT: Potential ${data.prediction.toUpperCase()} detected</span>
+                <span class="badge badge-${data.prediction}">${data.prediction}</span>
+            `;
+            logList.prepend(item);
+        }
+
+        // Start real-time simulation
+        setInterval(analyzeTraffic, 2000);
+    </script>
+</body>
+</html>
